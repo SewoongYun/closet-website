@@ -122,95 +122,12 @@ function showTab(moveFocus){
   scrollTarget=null;
   if(target&&panel.contains(target))target.scrollIntoView();else window.scrollTo(0,0);
   if(moveFocus)panel.focus({preventScroll:true});
-  if(panel.dataset.tab==='guestbook')loadNotes();
+  // 포토부스, 눈밭 방명록(event.js)은 화면이 열릴 때 내용을 불러온다
+  document.dispatchEvent(new CustomEvent('tabshown',{detail:panel.dataset.tab}));
 }
 // 앨범에서 "← 우리의 기록"으로 돌아오거나 홈의 "전체 보기"를 누르면 기록 부분으로 바로 내려간다
 document.querySelectorAll('[data-scroll], .back-link[href="#about"]').forEach(a=>a.addEventListener('click',()=>{scrollTarget=a.dataset.scroll||'archive'}));
 document.querySelector('#to-top').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
-
-// 방명록: config.js의 주소(구글 Apps Script)로 글을 읽고 쓴다
-const gbUrl=(window.CLOSET_CONFIG||{}).guestbookUrl||'';
-const GB_STEP=12;
-const GB_COOLDOWN=30000;
-const form=document.querySelector('#gb-form');
-const fields=document.querySelector('#gb-fields');
-const nameInput=document.querySelector('#gb-name');
-const messageInput=document.querySelector('#gb-message');
-const trapInput=document.querySelector('#gb-website');
-const count=document.querySelector('#gb-count');
-const send=document.querySelector('#gb-send');
-const statusLine=document.querySelector('#gb-status');
-const list=document.querySelector('#gb-list');
-const total=document.querySelector('#gb-total');
-const empty=document.querySelector('#gb-empty');
-const more=document.querySelector('#gb-more');
-const retry=document.querySelector('#gb-retry');
-let notes=[],shown=0,loaded=false,loading=false,lastPost=0;
-function say(text,isError){statusLine.textContent=text;statusLine.classList.toggle('error',Boolean(isError))}
-function formatDate(iso){const d=new Date(iso);if(isNaN(d))return'';return`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`}
-function renderNotes(){
-  list.replaceChildren(...notes.slice(0,shown).map(n=>{
-    const li=document.createElement('li');
-    const head=document.createElement('div');
-    const who=document.createElement('b');who.textContent=n.name;
-    const when=document.createElement('time');when.textContent=formatDate(n.at);
-    head.append(who,when);
-    const text=document.createElement('p');text.textContent=n.message;
-    li.append(head,text);
-    return li;
-  }));
-  total.textContent=notes.length?`${notes.length}개의 메모`:'';
-  empty.textContent=notes.length?'':'아직 남겨진 글이 없어요. 첫 메모의 주인공이 되어 주세요.';
-  more.hidden=shown>=notes.length;
-}
-async function loadNotes(force){
-  if(!gbUrl||loading||(loaded&&!force))return;
-  loading=true;retry.hidden=true;
-  if(!loaded)empty.textContent='메모를 불러오는 중입니다…';
-  try{
-    const res=await fetch(gbUrl);
-    const data=await res.json();
-    if(!data.ok)throw new Error(data.error);
-    notes=data.notes;shown=Math.min(Math.max(shown,GB_STEP),notes.length);loaded=true;
-    renderNotes();
-  }catch(err){
-    empty.textContent='메모를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
-    retry.hidden=false;
-  }finally{loading=false}
-}
-function readLastPost(){try{return Number(localStorage.getItem('closet-gb-last'))||lastPost}catch(err){return lastPost}}
-function writeLastPost(time){lastPost=time;try{localStorage.setItem('closet-gb-last',String(time))}catch(err){}}
-if(gbUrl){
-  messageInput.addEventListener('input',()=>{count.textContent=`${messageInput.value.length} / 300`});
-  more.addEventListener('click',()=>{shown=Math.min(shown+GB_STEP,notes.length);renderNotes()});
-  retry.addEventListener('click',()=>loadNotes(true));
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const name=nameInput.value.trim();
-    const message=messageInput.value.trim();
-    if(!name){say('이름 또는 닉네임을 적어 주세요.',true);nameInput.focus();return}
-    if(!message){say('남기고 싶은 말을 적어 주세요.',true);messageInput.focus();return}
-    const wait=Math.ceil((readLastPost()+GB_COOLDOWN-Date.now())/1000);
-    if(wait>0){say(`${wait}초 뒤에 다시 남길 수 있어요.`,true);return}
-    send.disabled=true;say('보내는 중입니다…');
-    try{
-      // text/plain으로 보내야 브라우저의 사전 요청 없이 Apps Script에 전달된다
-      const res=await fetch(gbUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name,message,website:trapInput.value})});
-      const data=await res.json();
-      if(!data.ok){say(data.error||'등록하지 못했습니다.',true);return}
-      writeLastPost(Date.now());
-      form.reset();count.textContent='0 / 300';
-      if(data.pending)say('고마워요! 확인을 거친 뒤 공개됩니다.');
-      else{say('고마워요! 메모가 등록되었습니다.');await loadNotes(true)}
-    }catch(err){
-      say('보내지 못했습니다. 잠시 후 다시 시도해 주세요.',true);
-    }finally{send.disabled=false}
-  });
-}else{
-  fields.disabled=true;
-  say('방명록은 곧 열립니다. 조금만 기다려 주세요.');
-  empty.textContent='아직 준비 중입니다.';
-}
 
 window.addEventListener('hashchange',()=>showTab(true));
 showTab(false);

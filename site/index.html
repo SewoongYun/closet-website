@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#651124"><meta name="description" content="송우고 패션동아리 클로젯. 서로 다른 취향이 만나, 우리만의 이야기가 되는 곳."><title>CLOSET — 우리만의 시선</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23651124'/%3E%3Ctext x='16' y='24' font-family='Arial' font-size='24' font-weight='900' fill='%23f4f1eb' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css?v=5.1"><noscript><style>.panel[hidden]{display:block}</style></noscript></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#651124"><meta name="description" content="송우고 패션동아리 클로젯. 서로 다른 취향이 만나, 우리만의 이야기가 되는 곳."><title>CLOSET — 우리만의 시선</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23651124'/%3E%3Ctext x='16' y='24' font-family='Arial' font-size='24' font-weight='900' fill='%23f4f1eb' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css"><link rel="stylesheet" href="style.css?v=6"><link rel="stylesheet" href="event.css?v=6"><noscript><style>.panel[hidden]{display:block}</style></noscript></head>
 <body>
-<header><a class="logo" href="#home" aria-label="클로젯 홈">CLOSET<span>®</span></a><nav aria-label="메인 메뉴"><a href="#home">홈</a><a href="#about">클로젯</a><a href="#show">패션쇼</a><a href="#magazine">매거진</a><a href="#guestbook">방명록</a></nav><span class="edition">SONGWOO HIGH SCHOOL<br>FASHION CLUB / 2026</span></header>
+<header><a class="logo" href="#home" aria-label="클로젯 홈">CLOSET<span>®</span></a><nav aria-label="메인 메뉴"><a href="#home">홈</a><a href="#about">클로젯</a><a href="#show">패션쇼</a><a href="#magazine">매거진</a><a href="#booth">포토부스</a><a href="#guestbook">방명록</a></nav><span class="edition">SONGWOO HIGH SCHOOL<br>FASHION CLUB / 2026</span></header>
 <main>
 
 <!-- 홈 -->
@@ -13,7 +13,8 @@
 <a href="#about"><span>01 / ABOUT</span><b>클로젯</b><small>우리의 시선과 활동 기록</small><i>↗</i></a>
 <a href="#show"><span>02 / RUNWAY</span><b>패션쇼</b><small>CLEFT GARMENTS · 선공개 의류</small><i>↗</i></a>
 <a href="#magazine"><span>03 / MAGAZINE</span><b>매거진</b><small>2026 VOL.01 · 44 PAGES</small><i>↗</i></a>
-<a href="#guestbook"><span>04 / GUESTBOOK</span><b>방명록</b><small>클로젯에게 남기는 한마디</small><i>↗</i></a>
+<a href="#booth"><span>04 / PHOTO BOOTH</span><b>포토부스</b><small>네컷을 찍어 트리에 걸기</small><i>↗</i></a>
+<a href="#guestbook"><span>05 / GUESTBOOK</span><b>방명록</b><small>눈밭에 남기는 흔적</small><i>↗</i></a>
 </section>
 <section class="home-archive" aria-label="우리의 기록"><div class="home-archive-head"><h2>our archive <span>우리의 기록</span></h2><a href="#about" data-scroll="archive">전체 보기 ↗</a></div><div class="mini-row" data-mini-grid></div></section>
 <section class="closing"><p>아직 만나지 못한 새로운 가능성을 향해.</p><h2>Style is a<br><i>personal</i> story.</h2><span>CLOSET · OUR STORY CONTINUES ↗</span></section>
@@ -59,19 +60,46 @@
 <button class="chapter" data-page="32"><div class="chapter-img"><img loading="lazy" src="assets/page-32.jpg" alt="매거진 더 나아가 챕터 표지"></div><div class="chapter-top"><span>CHAPTER 05</span><span>↗</span></div><h3>BEYOND BORDERS</h3><p>패션과 문화, 그 너머</p></button>
 </div></section>
 
-<!-- 방명록 -->
-<section data-tab="guestbook" class="panel guestbook section" tabindex="-1" data-title="방명록 — CLOSET" hidden><div class="section-label">04 / GUESTBOOK <span>클로젯에게 남기는 한마디</span></div><div class="gb-heading"><h2>Leave a<br><i>note.</i></h2><p>쇼를 본 소감, 매거진 감상, 동아리를 향한 응원까지.<br>당신의 한마디가 클로젯의 다음 이야기가 됩니다.</p></div>
-<div class="gb-layout">
-<form id="gb-form" novalidate><fieldset id="gb-fields">
-<label for="gb-name">이름 또는 닉네임</label><input id="gb-name" name="name" maxlength="20" autocomplete="nickname" placeholder="예: 런웨이 팬" required>
-<label for="gb-message">남기고 싶은 말</label><textarea id="gb-message" name="message" maxlength="300" rows="6" placeholder="클로젯에게 한마디를 남겨 주세요." required></textarea>
-<div class="gb-hp" aria-hidden="true"><label for="gb-website">웹사이트</label><input id="gb-website" name="website" tabindex="-1" autocomplete="off"></div>
-<div class="gb-submit"><span id="gb-count">0 / 300</span><button type="submit" id="gb-send">남기기 ↗</button></div>
-</fieldset>
-<p id="gb-status" class="gb-status" role="status"></p>
-<p class="gb-rule">실명, 연락처 같은 개인정보는 적지 말아 주세요. 다른 사람을 불쾌하게 하는 글은 삭제될 수 있습니다.</p></form>
-<div class="gb-board"><div class="gb-board-title"><h3>NOTES</h3><span id="gb-total"></span></div><ol id="gb-list"></ol><p id="gb-empty" class="gb-empty"></p><button id="gb-retry" class="text-button" type="button" hidden>다시 불러오기</button><button id="gb-more" class="text-button" type="button" hidden>더 보기 ↓</button></div>
-</div></section>
+<!-- 포토부스 -->
+<section data-tab="booth" class="panel booth section" tabindex="-1" data-title="포토부스 — CLOSET" hidden><div class="section-label">04 / PHOTO BOOTH <span>클로젯 네컷</span></div>
+<div class="event-heading"><h2>Four cuts,<br><i>one tree.</i></h2><div><p>네 컷을 찍으면 사진이 트리에 바로 걸려요.<br>걸린 사진을 누르면 크게 볼 수 있고, QR 코드로 내 사진을 내려받을 수 있어요.</p><button type="button" class="event-start" data-booth-open>네컷 찍기 <span>↗</span></button></div></div>
+<div class="tree-stage"><canvas class="snowfall" data-flake="#f4f1eb" aria-hidden="true"></canvas><div class="tree-wrap"><img class="tree-img" id="tree-img" src="assets/booth/tree.webp" alt="네컷 사진이 걸리는 크리스마스 트리"><div class="tree-ornaments" id="tree-ornaments"></div></div><div class="tree-ground" aria-hidden="true"></div><span class="stage-label pixel" aria-hidden="true">CLOSET 4-CUT TREE · 2026</span></div>
+<div class="event-foot"><span class="pixel" id="tree-count">트리에 걸린 네컷 0장</span><button type="button" class="text-button" id="tree-all" hidden>모두 보기 ↗</button></div>
+<p class="event-mode" data-preview-note hidden></p>
+</section>
+
+<!-- 방명록: 눈밭 -->
+<section data-tab="guestbook" class="panel guestbook section" tabindex="-1" data-title="방명록 — CLOSET" hidden><div class="section-label">05 / GUESTBOOK <span>눈밭에 남기는 흔적</span></div>
+<div class="event-heading"><h2>Leave a<br><i>trace.</i></h2><div><p>눈 위에 손가락으로 그림이나 글씨를 남겨 주세요.<br>남긴 흔적은 아래의 큰 눈밭에 차곡차곡 모여요.</p><button type="button" class="event-start" id="snow-open">눈밭에 남기기 <span>↗</span></button></div></div>
+<div class="snow-map" id="snow-map"><canvas id="snow-canvas" role="img" aria-label="방명록 눈밭. 끌어서 둘러보고, 흔적을 누르면 크게 볼 수 있어요."></canvas><canvas class="snowfall" aria-hidden="true"></canvas>
+<div class="snow-hud"><span class="pixel" id="snow-total">SNOWFIELD</span><div class="snow-zoom"><button type="button" data-zoom="1" aria-label="확대">＋</button><button type="button" data-zoom="-1" aria-label="축소">－</button><button type="button" id="snow-home" aria-label="트리가 있는 가운데로">⌂</button><button type="button" id="snow-night" aria-pressed="false">NIGHT</button></div></div>
+<p class="snow-hint pixel">끌어서 둘러보기 · 흔적을 누르면 크게</p><p class="snow-map-status" id="snow-map-status"></p></div>
+<ol class="sr-only" id="snow-list" aria-label="방명록 글 목록"></ol>
+<p class="event-mode" data-preview-note hidden></p>
+</section>
 
 </main><footer><a class="logo" href="#home">CLOSET<span>®</span></a><p>송우고등학교 패션동아리 클로젯<br>2026 · FASHION / IDENTITY / CREATIVITY / YOUTH</p><button id="to-top" type="button">BACK TO TOP ↑</button></footer>
-<dialog id="reader" aria-labelledby="reader-title"><div class="reader-toolbar"><h2 id="reader-title">CLOSET <small>2026 VOL.01</small></h2><button id="close-reader" aria-label="매거진 닫기">닫기 ✕</button></div><div class="reader-paper"><img id="reader-image" src="assets/page-01.jpg" alt=""></div><div class="reader-controls"><button id="prev" aria-label="이전 페이지">← 이전</button><label><select id="page-select" aria-label="페이지 선택"></select> / <span id="page-total">44</span></label><button id="zoom" aria-pressed="false">확대 ＋</button><button id="next" aria-label="다음 페이지">다음 →</button></div></dialog><script src="config.js"></script><script src="data.js?v=5"></script><script src="app.js?v=5.1"></script></body></html>
+<dialog id="reader" aria-labelledby="reader-title"><div class="reader-toolbar"><h2 id="reader-title">CLOSET <small>2026 VOL.01</small></h2><button id="close-reader" aria-label="매거진 닫기">닫기 ✕</button></div><div class="reader-paper"><img id="reader-image" src="assets/page-01.jpg" alt=""></div><div class="reader-controls"><button id="prev" aria-label="이전 페이지">← 이전</button><label><select id="page-select" aria-label="페이지 선택"></select> / <span id="page-total">44</span></label><button id="zoom" aria-pressed="false">확대 ＋</button><button id="next" aria-label="다음 페이지">다음 →</button></div></dialog><dialog id="booth" class="win-dialog" aria-labelledby="booth-title"><div class="win-bar"><button type="button" class="win-close" data-close aria-label="포토부스 닫기"></button><h2 id="booth-title">CLOSET PHOTO BOOTH</h2></div><div class="win-body">
+<section class="booth-step" data-step="frame"><p class="step-label pixel">STEP 1 / 3</p><h3>프레임을 골라 주세요</h3>
+<div class="frame-choices"><button type="button" data-frame="closet"><span class="frame-thumb"><img alt=""></span><b>CLOSET</b><small>클로젯 사이트 스타일</small></button><button type="button" data-frame="cleft"><span class="frame-thumb"><img alt=""></span><b>CLEFT GARMENTS</b><small>2026 패션쇼 스타일 · 흑백</small></button></div>
+<p class="booth-note">트리에 건 네컷은 사이트에서 누구나 볼 수 있어요. 마지막 단계에서 걸지 않고 이 기기에만 저장할 수도 있어요.</p></section>
+<section class="booth-step" data-step="shoot" hidden><p class="step-label pixel">STEP 2 / 3</p><h3>화면을 보고 포즈! <small>3초마다 한 장씩, 네 번 찍어요</small></h3>
+<div class="booth-view" id="booth-view"><video id="booth-video" playsinline muted autoplay></video><span class="booth-count pixel" id="booth-count" aria-live="assertive"></span><span class="booth-flash" id="booth-flash"></span><p class="booth-camera-msg" id="booth-camera-msg" hidden></p></div>
+<ol class="booth-thumbs" id="booth-thumbs"><li></li><li></li><li></li><li></li></ol>
+<div class="booth-actions"><button type="button" class="ghost" data-go="frame">← 프레임 다시 고르기</button><label class="ghost" id="booth-file-label" hidden>사진 파일에서 고르기<input type="file" id="booth-file" accept="image/*" multiple></label><button type="button" class="primary" id="booth-shoot">촬영 시작</button></div></section>
+<section class="booth-step" data-step="result" hidden><p class="step-label pixel">STEP 3 / 3</p><div class="booth-result"><div class="strip-wrap"><img id="booth-strip" alt="완성된 네컷 사진"></div><div class="booth-side">
+<h3 id="booth-result-title">완성!</h3><div class="booth-qr" id="booth-qr-box" hidden><canvas id="booth-qr" width="232" height="232" aria-label="사진 내려받기 QR 코드"></canvas><p>휴대폰 카메라로 QR을 찍으면<br>내 네컷을 내려받을 수 있어요.</p><a id="booth-dl" class="text-button" href="#" target="_blank" rel="noopener">이 기기에서 바로 받기 ↗</a></div>
+<p class="booth-status" id="booth-status" role="status"></p>
+<div class="booth-actions col"><button type="button" class="primary" id="booth-upload">트리에 걸고 QR 받기 ↗</button><a class="ghost" id="booth-save" download="CLOSET-4cut.jpg" href="#">이 기기에 저장</a><button type="button" class="ghost" id="booth-retake">다시 찍기</button><button type="button" class="primary" id="booth-next" hidden>다음 사람 ↺</button></div></div></div></section>
+</div></dialog>
+<dialog id="snow-writer" class="win-dialog" aria-labelledby="snow-writer-title"><div class="win-bar"><button type="button" class="win-close" data-close aria-label="닫기"></button><h2 id="snow-writer-title">SNOWFIELD</h2></div><div class="win-body snow-writer">
+<div class="snow-pad-wrap"><canvas id="snow-pad" aria-label="눈밭 그림판. 손가락이나 마우스로 그어 그림을 그려요."></canvas><p class="pad-hint pixel" id="pad-hint">여기를 손가락으로 그어 보세요</p></div>
+<div class="snow-side"><div class="snow-toolbar" id="snow-toolbar" role="toolbar" aria-label="눈밭 도구"></div><div class="snow-undo"><button type="button" id="pad-undo">↶ 되돌리기</button><button type="button" id="pad-clear">다 지우기</button></div>
+<form id="snow-form" novalidate><label for="snow-name">이름 또는 닉네임</label><input id="snow-name" maxlength="20" autocomplete="nickname" placeholder="예: 런웨이 팬">
+<label for="snow-message">남기고 싶은 말 <small>(선택)</small></label><textarea id="snow-message" maxlength="120" rows="3" placeholder="눈 위에 함께 새겨져요"></textarea>
+<div class="gb-hp" aria-hidden="true"><label for="snow-website">웹사이트</label><input id="snow-website" tabindex="-1" autocomplete="off"></div>
+<div class="gb-submit"><span id="snow-count">0 / 120</span><button type="submit" id="snow-send">눈밭에 남기기 ↗</button></div>
+<p class="gb-status" id="snow-status" role="status"></p><p class="gb-rule">실명, 연락처 같은 개인정보는 적지 말아 주세요. 남긴 흔적은 누구나 볼 수 있고, 다른 사람을 불쾌하게 하는 흔적은 지워질 수 있어요.</p></form></div>
+</div></dialog>
+<dialog id="snow-note" class="win-dialog note" aria-labelledby="snow-note-title"><div class="win-bar"><button type="button" class="win-close" data-close aria-label="닫기"></button><h2 id="snow-note-title">TRACE</h2></div><div class="win-body"><canvas id="snow-note-canvas" aria-hidden="true"></canvas><p class="snow-note-msg" id="snow-note-msg"></p><p class="snow-note-who pixel" id="snow-note-who"></p></div></dialog>
+<script src="config.js"></script><script src="data.js?v=5"></script><script src="event.js?v=6"></script><script src="app.js?v=6"></script></body></html>
