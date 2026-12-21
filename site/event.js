@@ -373,12 +373,36 @@ function grab(){
   let sw=vw,sh=vh;if(vw/vh>want)sw=vh*want;else sh=vw/want;
   x.translate(600,0);x.scale(-1,1);
   x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,600,800);
-  return c;
+  return soften(c);
 }
 function coverShot(img){
   const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');
   const s=Math.max(600/img.width,800/img.height);
   x.drawImage(img,(600-img.width*s)/2,(800-img.height*s)/2,img.width*s,img.height*s);
+  return soften(c);
+}
+// 뽀샤시 보정: 피부결을 살짝 부드럽게 → 밝고 따뜻한 톤 → 빛이 번지는 은은한 광
+// (ctx.filter를 못 쓰는 기기도 있어서 줄였다 늘리는 흐림과 픽셀 계산만 쓴다)
+function blurred(src,scale){
+  const w=Math.round(src.width*scale),h=Math.round(src.height*scale);
+  const s=document.createElement('canvas');s.width=w;s.height=h;
+  const sx=s.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(src,0,0,w,h);
+  const b=document.createElement('canvas');b.width=src.width;b.height=src.height;
+  const bx=b.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,src.width,src.height);
+  return b;
+}
+const SOFT_CURVE=(()=>{const t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=255*(.04+.96*Math.pow(v/255,.82));return t})();
+function soften(c){
+  const x=c.getContext('2d'),W=c.width,H=c.height;
+  x.globalAlpha=.28;x.drawImage(blurred(c,.33),0,0);x.globalAlpha=1;   // 피부결
+  const d=x.getImageData(0,0,W,H),p=d.data;
+  for(let i=0;i<p.length;i+=4){
+    const r=SOFT_CURVE[p[i]],g=SOFT_CURVE[p[i+1]],b=SOFT_CURVE[p[i+2]];
+    p[i]=r*1.02+3;p[i+1]=g+1;p[i+2]=b*.98;                              // 살짝 따뜻하게
+  }
+  x.putImageData(d,0,0);
+  x.globalCompositeOperation='screen';x.globalAlpha=.22;x.drawImage(blurred(c,.08),0,0);  // 은은한 광
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;
   return c;
 }
 shootBtn.addEventListener('click',async()=>{
