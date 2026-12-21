@@ -22,7 +22,7 @@ body.modal-open{overflow:hidden}
 .tree-stage{position:relative;background:#211f1e;overflow:hidden;padding-top:64px}
 .tree-stage .snowfall{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 .stage-label{position:absolute;top:18px;left:20px;font-size:11px;color:#8f8a84}
-.tree-wrap{position:relative;z-index:2;width:min(640px,92%);margin:0 auto -9%;aspect-ratio:1200/1500}
+.tree-wrap{position:relative;z-index:2;width:min(640px,92%);margin:0 auto -9%;aspect-ratio:63/79}
 .tree-img{display:block;width:100%;height:100%;image-rendering:pixelated;opacity:0;transition:opacity .5s}
 .tree-img.ready{opacity:1}
 .tree-ground{position:relative;z-index:1;height:clamp(60px,9vw,110px);background:#e9e4dc radial-gradient(#fff 1.2px,transparent 1.6px) 0 0/9px 9px;clip-path:polygon(0 34%,9% 34%,9% 20%,22% 20%,22% 9%,36% 9%,36% 0,64% 0,64% 9%,78% 9%,78% 20%,91% 20%,91% 34%,100% 34%,100% 100%,0 100%)}

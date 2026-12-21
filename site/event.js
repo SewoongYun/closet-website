@@ -88,22 +88,48 @@ function snowfall(cv){
 }
 document.querySelectorAll('canvas.snowfall').forEach(snowfall);
 
-// 트리 그림의 흰 바탕을 투명하게 만든다 (트리 무대와 눈밭 지도에 같이 쓴다)
+// 트리 그림: 원본은 픽셀 그림을 크게 늘린 사진이라 칸 크기가 들쭉날쭉하다(우글우글).
+// 원래의 픽셀 칸(가로 63 × 세로 79)마다 가운데 색을 하나 골라 깨끗한 픽셀 그림으로 다시 만들고, 흰 바탕은 투명하게 한다.
+const TREE_GRID={cols:63,rows:79,px:18.8,py:18.81,ox:15,oy:10.25};
 const treeImg=$('#tree-img');
+const treeWrap=treeImg.parentElement;
 let treeCanvas=null;
 loadImg('assets/booth/tree.webp').then(img=>{
-  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
-  const x=c.getContext('2d');x.drawImage(img,0,0);
-  const d=x.getImageData(0,0,c.width,c.height),p=d.data;
-  for(let i=0;i<p.length;i+=4){
-    const lo=Math.min(p[i],p[i+1],p[i+2]),hi=Math.max(p[i],p[i+1],p[i+2]);
-    if(lo>228)p[i+3]=0;
-    else if(lo>200&&hi-lo<20)p[i+3]=Math.round((228-lo)/28*255);
+  const src=document.createElement('canvas');src.width=img.naturalWidth;src.height=img.naturalHeight;
+  const sx=src.getContext('2d');sx.drawImage(img,0,0);
+  const D=sx.getImageData(0,0,src.width,src.height).data,SW=src.width;
+  const g=TREE_GRID,c=document.createElement('canvas');c.width=g.cols;c.height=g.rows;
+  const x=c.getContext('2d'),out=x.createImageData(g.cols,g.rows);
+  for(let r=0;r<g.rows;r++)for(let q=0;q<g.cols;q++){
+    const cx=g.ox+(q+.5)*g.px,cy=g.oy+(r+.5)*g.py,votes={};
+    for(let dy=-4;dy<=4;dy+=2)for(let dx=-4;dx<=4;dx+=2){
+      const i=(Math.round(cy+dy)*SW+Math.round(cx+dx))*4,k=(D[i]>>3)+','+(D[i+1]>>3)+','+(D[i+2]>>3);
+      const v=votes[k]||(votes[k]=[0,0,0,0]);v[0]++;v[1]+=D[i];v[2]+=D[i+1];v[3]+=D[i+2];
+    }
+    const top=Object.values(votes).sort((m,n)=>n[0]-m[0])[0];
+    const R=top[1]/top[0],G=top[2]/top[0],B=top[3]/top[0],lo=Math.min(R,G,B),hi=Math.max(R,G,B),o=(r*g.cols+q)*4;
+    out.data[o]=R;out.data[o+1]=G;out.data[o+2]=B;out.data[o+3]=(lo>215&&hi-lo<30)?0:255;
   }
-  x.putImageData(d,0,0);treeCanvas=c;
+  // 트리 아래 보라색 받침을 나무 갈색으로 (아래쪽 가장자리는 한 톤 어둡게)
+  const isPurple=o=>out.data[o+3]&&out.data[o]>150&&out.data[o+2]>150&&out.data[o+1]<out.data[o]-20&&out.data[o+1]<out.data[o+2]-20;
+  const base=[];
+  for(let o=0;o<out.data.length;o+=4)if(isPurple(o))base.push(o);
+  for(const o of base){
+    const below=o+g.cols*4,edge=below>=out.data.length||!out.data[below+3];
+    const[R,G,B]=edge?[107,66,38]:[138,90,52];
+    out.data[o]=R;out.data[o+1]=G;out.data[o+2]=B;
+  }
+  x.putImageData(out,0,0);treeCanvas=c;
   treeImg.src=c.toDataURL('image/png');
-  requestMapDraw();
+  fitTree();requestMapDraw();
 }).catch(()=>{}).finally(()=>treeImg.classList.add('ready'));
+// 화면 속 트리 너비를 칸 수(63)의 정수배로 맞춰 모든 칸이 똑같은 크기로 보이게 한다
+function fitTree(){
+  const room=Math.min(640,treeWrap.parentElement.clientWidth*.92);
+  const unit=Math.max(1,Math.floor(room/TREE_GRID.cols));
+  treeWrap.style.width=unit*TREE_GRID.cols+'px';
+}
+new ResizeObserver(fitTree).observe(treeWrap.parentElement);
 
 // =====================================================================
 // 포토부스: 네 컷을 찍어 프레임에 넣고, 드라이브에 올려 QR로 내려받는다
