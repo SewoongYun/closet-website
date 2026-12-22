@@ -355,7 +355,7 @@ async function startCamera(){
   if(stream)return;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no camera');
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30,min:15}},audio:false});
     if(!booth.open){stopCamera();return}
     video.srcObject=stream;camMsg.hidden=true;fileLabel.hidden=true;shootBtn.disabled=false;
   }catch(err){
@@ -372,14 +372,35 @@ function renderThumbs(){
     else li.textContent=String(i+1);
   });
 }
+// 흔들림 줄이기: 셔터 순간 앞뒤 0.45초 동안 화면을 여러 장 받아, 가장 또렷한 한 장을 고른다
+const nextFrame=()=>new Promise(r=>{let done=false;const go=()=>{if(!done){done=true;r()}};if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(go);setTimeout(go,45)});
+function sharpness(c){                                   // 작게 줄인 흑백 그림에서 경계가 얼마나 선명한지 (라플라시안 분산)
+  const W=120,H=160,s=document.createElement('canvas');s.width=W;s.height=H;
+  const sx=s.getContext('2d',{willReadFrequently:true});sx.drawImage(c,0,0,W,H);
+  const d=sx.getImageData(0,0,W,H).data,g=new Float32Array(W*H);
+  for(let i=0;i<W*H;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  let sum=0,sq=0,n=0;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,l=4*g[i]-g[i-1]-g[i+1]-g[i-W]-g[i+W];sum+=l;sq+=l*l;n++}
+  return sq/n-(sum/n)**2;
+}
+async function grabBest(){
+  const t0=performance.now();let best=null,bestS=-1;
+  for(let k=0;k<10&&performance.now()-t0<450;k++){
+    await nextFrame();
+    const c=grabRaw(),s=sharpness(c);
+    if(s>bestS){bestS=s;best=c}
+  }
+  return soften(best||grabRaw());
+}
+function grab(){return soften(grabRaw())}
 // 화면 그대로(거울처럼) 3:4로 잘라 한 컷을 만든다
-function grab(){
+function grabRaw(){
   const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');
   const vw=video.videoWidth,vh=video.videoHeight,want=3/4;
   let sw=vw,sh=vh;if(vw/vh>want)sw=vh*want;else sh=vw/want;
   x.translate(600,0);x.scale(-1,1);
   x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,600,800);
-  return soften(c);
+  return c;
 }
 function coverShot(img){
   const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');
@@ -418,7 +439,7 @@ shootBtn.addEventListener('click',async()=>{
   for(let i=0;i<4;i++){
     for(let n=3;n>0;n--){if(!shooting)return;countEl.textContent=n;await wait(1000)}
     if(!shooting)return;
-    countEl.textContent='';shots.push(grab());renderThumbs();
+    countEl.textContent='';shots.push(await grabBest());renderThumbs();
     flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on');
     await wait(700);
   }
