@@ -305,7 +305,7 @@ function dummyShot(tone){
 // ---------- 포토부스 창 ----------
 const booth=$('#booth');
 const video=$('#booth-video');
-const countEl=$('#booth-count');
+const countEl=$('#booth-count'),viewEl=$('#booth-view');
 const flashEl=$('#booth-flash');
 const camMsg=$('#booth-camera-msg');
 const fileLabel=$('#booth-file-label');
@@ -364,7 +364,7 @@ async function startCamera(){
   }
 }
 function stopCamera(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null}
-booth.addEventListener('closed',()=>{shooting=false;stopCamera();countEl.textContent=''});
+booth.addEventListener('closed',()=>{shooting=false;stopCamera();countEl.textContent='';viewEl.classList.remove('freeze')});
 function renderThumbs(){
   thumbs.forEach((li,i)=>{
     li.replaceChildren();li.classList.toggle('done',Boolean(shots[i]));
@@ -408,7 +408,7 @@ function coverShot(img){
   x.drawImage(img,(600-img.width*s)/2,(800-img.height*s)/2,img.width*s,img.height*s);
   return soften(c);
 }
-// 뽀샤시 보정: 피부결을 살짝 부드럽게 → 밝고 따뜻한 톤 → 빛이 번지는 은은한 광
+// 뽀샤시 보정: 밝고 따뜻한 톤 → 피부만 매끈하게(경계는 그대로) → 눈·머리카락·옷은 또렷하게 → 은은한 광
 // (ctx.filter를 못 쓰는 기기도 있어서 줄였다 늘리는 흐림과 픽셀 계산만 쓴다)
 function blurred(src,scale){
   const w=Math.round(src.width*scale),h=Math.round(src.height*scale);
@@ -418,22 +418,53 @@ function blurred(src,scale){
   const bx=b.getContext('2d');bx.imageSmoothingQuality='high';bx.drawImage(s,0,0,src.width,src.height);
   return b;
 }
-const SOFT_CURVE=(()=>{const t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=255*(.04+.96*Math.pow(v/255,.82));return t})();
+const SOFT_CURVE=(()=>{const t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=255*(.05+.95*Math.pow(v/255,.78));return t})();
+// 네모 칸 평균(적분 영상) — 칸이 커도 빠르다
+function boxMean(src,W,H,r){
+  const I=new Float64Array((W+1)*(H+1)),out=new Float32Array(W*H);
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){row+=src[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+row}}
+  for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);
+    for(let x=0;x<W;x++){const x0=Math.max(0,x-r),x1=Math.min(W,x+r+1);
+      out[y*W+x]=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0))}}
+  return out;
+}
+// 가이드 필터: 평평한 곳(피부)은 고르게, 경계(눈썹·입술·윤곽)는 그대로 둔다
+function guided(ch,W,H,r,eps){
+  const N=W*H,sq=new Float32Array(N);for(let i=0;i<N;i++)sq[i]=ch[i]*ch[i];
+  const m=boxMean(ch,W,H,r),m2=boxMean(sq,W,H,r),A=new Float32Array(N),B=new Float32Array(N);
+  for(let i=0;i<N;i++){const v=m2[i]-m[i]*m[i],a=v/(v+eps);A[i]=a;B[i]=m[i]-a*m[i]}
+  const mA=boxMean(A,W,H,r),mB=boxMean(B,W,H,r),q=new Float32Array(N);
+  for(let i=0;i<N;i++)q[i]=mA[i]*ch[i]+mB[i];
+  return q;
+}
+const BEAUTY={smooth:1,r:9,eps:26*26,lift:9,sharp:.75,glow:.17};
 function soften(c){
-  const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;
-  // 1) 밝고 따뜻한 톤 (흐림 없이 색만 바꾼다)
+  const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height,N=W*H;
   const d=x.getImageData(0,0,W,H),p=d.data;
-  for(let i=0;i<p.length;i+=4){
-    const r=SOFT_CURVE[p[i]],g=SOFT_CURVE[p[i+1]],b=SOFT_CURVE[p[i+2]];
-    p[i]=r*1.02+3;p[i+1]=g+1;p[i+2]=b*.98;
+  // 1) 밝고 따뜻한 톤 (색만 바꾼다)
+  for(let i=0;i<p.length;i+=4){p[i]=SOFT_CURVE[p[i]]*1.02+3;p[i+1]=SOFT_CURVE[p[i+1]]+1;p[i+2]=SOFT_CURVE[p[i+2]]*.98}
+  // 2) 피부 찾기: 살구빛(YCbCr) 범위를 부드러운 경계로 → 칸 평균으로 가장자리를 녹인다
+  const skin=new Float32Array(N),Yc=new Float32Array(N);
+  const ramp=(v,a,b)=>v<=a?0:v>=b?1:(v-a)/(b-a);
+  for(let i=0,j=0;j<N;i+=4,j++){
+    const r=p[i],g=p[i+1],b=p[i+2],y=.299*r+.587*g+.114*b;Yc[j]=y;
+    const cb=128-.1687*r-.3313*g+.5*b,cr=128+.5*r-.4187*g-.0813*b;
+    skin[j]=ramp(cr,132,142)*(1-ramp(cr,170,180))*ramp(cb,72,82)*(1-ramp(cb,122,132))*ramp(y,45,75);
   }
-  // 2) 또렷하게: 살짝 흐린 그림과의 차이만큼 경계를 세운다(언샤프 마스크). 눈·머리카락·옷 결이 살아난다
+  const mask=boxMean(skin,W,H,6);
+  // 3) 피부만 매끈하게 — 경계 보존 필터라 눈·입술 윤곽은 흐려지지 않는다 (밝기에만 걸어 빠르게)
+  const sY=guided(Yc,W,H,BEAUTY.r,BEAUTY.eps);
+  for(let i=0,j=0;j<N;i+=4,j++){
+    const k=mask[j]*BEAUTY.smooth;
+    if(k>0){const dY=(sY[j]-Yc[j])*k,L=BEAUTY.lift*k;p[i]+=dY+L*1.1;p[i+1]+=dY+L*.8;p[i+2]+=dY+L*.9}   // 피부를 한 톤 밝게 + 살짝 화사한 혈색
+  }
   x.putImageData(d,0,0);
+  // 4) 또렷하게(언샤프 마스크): 피부 밖(눈·머리카락·옷)은 세게, 피부는 약하게
   const bl=blurred(c,.5).getContext('2d').getImageData(0,0,W,H).data;
-  for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++){const v=p[i+k];p[i+k]=v+(v-bl[i+k])*.7}
+  for(let i=0,j=0;j<N;i+=4,j++){const amt=BEAUTY.sharp*(1-.75*mask[j]);for(let k=0;k<3;k++){const v=p[i+k];p[i+k]=v+(v-bl[i+k])*amt}}
   x.putImageData(d,0,0);
-  // 3) 아주 옅은 빛 번짐만 남긴다 (뽀샤시 느낌은 유지, 흐려 보이지 않게)
-  x.globalCompositeOperation='screen';x.globalAlpha=.12;x.drawImage(blurred(c,.08),0,0);
+  // 5) 은은한 빛 번짐
+  x.globalCompositeOperation='screen';x.globalAlpha=BEAUTY.glow;x.drawImage(blurred(c,.08),0,0);
   x.globalCompositeOperation='source-over';x.globalAlpha=1;
   return c;
 }
@@ -444,11 +475,11 @@ shootBtn.addEventListener('click',async()=>{
   for(let i=0;i<4;i++){
     for(let n=3;n>0;n--){
       if(!shooting)return;
-      if(n===1)countEl.innerHTML='1<small>멈춰요!</small>';else countEl.textContent=n;   // 마지막 1초: 움직이지 않게 안내
+      if(n===1){countEl.innerHTML='1<small>✋ 멈춰요!</small>';viewEl.classList.add('freeze')}else countEl.textContent=n;   // 마지막 1초: 움직이지 않게 안내
       await wait(1000);
     }
     if(!shooting)return;
-    shots.push(await grabBest());countEl.textContent='';renderThumbs();
+    shots.push(await grabBest());countEl.textContent='';viewEl.classList.remove('freeze');renderThumbs();
     flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on');
     await wait(700);
   }
