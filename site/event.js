@@ -355,7 +355,7 @@ async function startCamera(){
   if(stream)return;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no camera');
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30,min:15}},audio:false});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1440},frameRate:{ideal:30,min:15}},audio:false});
     if(!booth.open){stopCamera();return}
     video.srcObject=stream;camMsg.hidden=true;fileLabel.hidden=true;shootBtn.disabled=false;
   }catch(err){
@@ -420,15 +420,20 @@ function blurred(src,scale){
 }
 const SOFT_CURVE=(()=>{const t=new Uint8ClampedArray(256);for(let v=0;v<256;v++)t[v]=255*(.04+.96*Math.pow(v/255,.82));return t})();
 function soften(c){
-  const x=c.getContext('2d'),W=c.width,H=c.height;
-  x.globalAlpha=.28;x.drawImage(blurred(c,.33),0,0);x.globalAlpha=1;   // 피부결
+  const x=c.getContext('2d',{willReadFrequently:true}),W=c.width,H=c.height;
+  // 1) 밝고 따뜻한 톤 (흐림 없이 색만 바꾼다)
   const d=x.getImageData(0,0,W,H),p=d.data;
   for(let i=0;i<p.length;i+=4){
     const r=SOFT_CURVE[p[i]],g=SOFT_CURVE[p[i+1]],b=SOFT_CURVE[p[i+2]];
-    p[i]=r*1.02+3;p[i+1]=g+1;p[i+2]=b*.98;                              // 살짝 따뜻하게
+    p[i]=r*1.02+3;p[i+1]=g+1;p[i+2]=b*.98;
   }
+  // 2) 또렷하게: 살짝 흐린 그림과의 차이만큼 경계를 세운다(언샤프 마스크). 눈·머리카락·옷 결이 살아난다
   x.putImageData(d,0,0);
-  x.globalCompositeOperation='screen';x.globalAlpha=.22;x.drawImage(blurred(c,.08),0,0);  // 은은한 광
+  const bl=blurred(c,.5).getContext('2d').getImageData(0,0,W,H).data;
+  for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++){const v=p[i+k];p[i+k]=v+(v-bl[i+k])*.7}
+  x.putImageData(d,0,0);
+  // 3) 아주 옅은 빛 번짐만 남긴다 (뽀샤시 느낌은 유지, 흐려 보이지 않게)
+  x.globalCompositeOperation='screen';x.globalAlpha=.12;x.drawImage(blurred(c,.08),0,0);
   x.globalCompositeOperation='source-over';x.globalAlpha=1;
   return c;
 }
@@ -437,9 +442,13 @@ shootBtn.addEventListener('click',async()=>{
   shooting=true;shootBtn.disabled=true;booth.classList.add('shooting');
   shots=[];renderThumbs();
   for(let i=0;i<4;i++){
-    for(let n=3;n>0;n--){if(!shooting)return;countEl.textContent=n;await wait(1000)}
+    for(let n=3;n>0;n--){
+      if(!shooting)return;
+      if(n===1)countEl.innerHTML='1<small>멈춰요!</small>';else countEl.textContent=n;   // 마지막 1초: 움직이지 않게 안내
+      await wait(1000);
+    }
     if(!shooting)return;
-    countEl.textContent='';shots.push(await grabBest());renderThumbs();
+    shots.push(await grabBest());countEl.textContent='';renderThumbs();
     flashEl.classList.remove('on');void flashEl.offsetWidth;flashEl.classList.add('on');
     await wait(700);
   }

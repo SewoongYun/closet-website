@@ -173,3 +173,5 @@ dialog.win-dialog,.win-dialog.note{width:100%;max-width:100%;height:100dvh;max-h
 .footer-insta{display:flex;flex-direction:column;gap:4px;font:bold 10px Arial,sans-serif;letter-spacing:1px;color:var(--wine)}
 .footer-insta small{font:11px 'Noto Sans KR',Arial,sans-serif;letter-spacing:0;color:var(--ink)}
 .footer-insta:hover small{text-decoration:underline}
+.booth-count small{display:block;font-size:30px;text-align:center;margin-top:6px;text-shadow:3px 3px 0 var(--wine)}
+.booth-count{align-content:center}
