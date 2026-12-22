@@ -798,18 +798,77 @@ function padPoint(e){
   const c=v=>Math.max(0,Math.min(1000,Math.round(v)));
   return[c((e.clientX-r.left)/r.width*1000),c((e.clientY-r.top)/r.height*1000)];
 }
+// ---------------------------------------------------------------------
+// 눈 밟는 소리('사각사각'): 녹음 파일 없이 잡음을 잘게 잘라 만든다.
+// 눈은 밟으면 작은 결정이 수십 개 연달아 눌리며 부서진다. 그래서 아주 작은 '각' 소리를 0.2초 안에 촘촘히 흩뿌리고
+// (가운데가 가장 빽빽하게), 그 아래에 '사아' 하는 부드러운 마찰음과 낮게 눌리는 소리를 깐다.
+const SOUND={line:{finger:{step:70,tone:1},glove:{step:92,tone:.8},stick:{step:52,tone:1.25}},
+  paw:{cat:{tone:1.15,soft:.75},dog:{tone:.9,soft:1}},stamp:{tone:.95}};
+let soundOn=localStorage.getItem('closet-snow-sound')!=='off',audio=null,noiseBuf=null,master=null,lastCrunch=0,walked=0;
+function ensureAudio(){
+  if(!soundOn)return null;
+  try{
+    if(!audio){
+      const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+      audio=new AC();
+      noiseBuf=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
+      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      // 귀를 찌르는 아주 높은 소리만 걷어 낸다
+      master=audio.createBiquadFilter();master.type='lowpass';master.frequency.value=5200;master.Q.value=.4;
+      const out=audio.createGain();out.gain.value=SOUND_LEVEL;master.connect(out).connect(audio.destination);
+    }
+    if(audio.state==='suspended')audio.resume();
+    return audio;
+  }catch(err){return null}
+}
+const SOUND_LEVEL=1.6;   // 전체 소리 크기 (이전 소리와 비슷하게 들리도록 맞춤)
+// 잡음 한 조각을 필터에 통과시켜 정해진 모양(올라갔다 내려가는)으로 소리를 낸다
+function noiseHit(t,type,freq,q,peak,atk,len){
+  const src=audio.createBufferSource();src.buffer=noiseBuf;
+  const f=audio.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+  const g=audio.createGain();
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+atk);g.gain.exponentialRampToValueAtTime(0.0001,t+atk+len);
+  src.connect(f).connect(g).connect(master);
+  src.start(t,Math.random()*(noiseBuf.duration-.4),atk+len+.03);
+}
+function crunch(tone=1,power=1){
+  const ac=ensureAudio();if(!ac)return;
+  const ms=performance.now();if(ms-lastCrunch<70)return;lastCrunch=ms;const now=ac.currentTime+.005;
+  const D=.15+Math.random()*.08;                                         // 한 번 밟는 길이
+  noiseHit(now,'lowpass',260*tone,.5,.2*power,.025,D*.7);                  // 낮게 눌리는 '꾹'
+  noiseHit(now,'bandpass',1500*tone,.55,.07*power,.04,D);                  // '사아' 마찰음
+  const n=16+Math.floor(Math.random()*10);
+  for(let i=0;i<n;i++){
+    const u=(Math.random()+Math.random())/2,t=now+u*D;                    // 가운데에 몰리게
+    const env=Math.sin(Math.PI*u);
+    noiseHit(t,'bandpass',(1300+Math.random()*2300)*tone,2+Math.random()*2.5,(.04+Math.random()*.1)*env*power+.002,.0015,.006+Math.random()*.012);
+  }
+}
+function strokeSound(dist){
+  walked+=dist;
+  if(tool.kind==='paw'){if(walked>=tool.gap){walked=0;const s=SOUND.paw[tool.id];crunch(s.tone,s.soft)}return}
+  const s=SOUND.line[tool.id];
+  if(walked>=s.step){walked=0;crunch(s.tone*(.92+Math.random()*.16),tool.id==='stick'?.6:1)}
+}
+const soundBtn=document.createElement('button');soundBtn.type='button';soundBtn.id='pad-sound';
+function paintSoundBtn(){soundBtn.textContent=soundOn?'♪ 소리 켜짐':'♪ 소리 꺼짐';soundBtn.setAttribute('aria-pressed',String(soundOn))}
+paintSoundBtn();document.getElementById('pad-clear').after(soundBtn);
+soundBtn.addEventListener('click',()=>{soundOn=!soundOn;localStorage.setItem('closet-snow-sound',soundOn?'on':'off');paintSoundBtn();if(soundOn)crunch()});
+
 padCv.addEventListener('pointerdown',e=>{
   e.preventDefault();padCv.setPointerCapture(e.pointerId);
   if(totalPoints()>=MAX_POINTS){say('눈밭이 꽉 찼어요. 되돌리기로 조금 지워 주세요.',true);return}
   const p=padPoint(e);
-  if(tool.kind==='stamp'){strokes.push({t:tool.id,p});requestPad();return}
+  if(tool.kind==='stamp'){strokes.push({t:tool.id,p});requestPad();lastCrunch=0;crunch(SOUND.stamp.tone,1.2);return}
   current={t:tool.id,p:p.slice()};strokes.push(current);requestPad();
+  walked=0;lastCrunch=0;crunch(tool.kind==='paw'?SOUND.paw[tool.id].tone:SOUND.line[tool.id].tone,.8);
 });
 padCv.addEventListener('pointermove',e=>{
   if(!current)return;
   const[x,y]=padPoint(e),p=current.p;
   if(Math.hypot(x-p[p.length-2],y-p[p.length-1])<8)return;
   if(totalPoints()>=MAX_POINTS){current=null;say('눈밭이 꽉 찼어요. 되돌리기로 조금 지워 주세요.',true);return}
+  strokeSound(Math.hypot(x-p[p.length-2],y-p[p.length-1]));
   p.push(x,y);requestPad();
 });
 ['pointerup','pointercancel'].forEach(t=>padCv.addEventListener(t,()=>{current=null}));
