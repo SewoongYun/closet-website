@@ -162,3 +162,6 @@ dialog.win-dialog,.win-dialog.note{width:100%;max-width:100%;height:100dvh;max-h
 .snow-toolbar canvas{width:38px;height:38px}
 .snow-pad-wrap{box-shadow:4px 4px 0 var(--ink)}
 }
+
+/* 패션쇼 일정: 입장 시간 */
+.show-info p small{display:block;font-size:14px;color:#d8cfc4;margin-top:8px;letter-spacing:.02em}
