@@ -128,10 +128,10 @@ dialog.win-dialog[open]{display:flex;flex-direction:column}
 #snow-send:disabled{opacity:.5}
 .win-dialog.note{width:min(480px,calc(100vw - 32px))}
 #snow-note-canvas{display:block;width:100%;aspect-ratio:1;border:1px solid var(--ink)}
-.snow-note-msg{font-size:16px;line-height:1.7;margin:16px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.snow-note-msg{font-size:18px;line-height:1.7;font-weight:500;color:var(--ink);margin:16px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .snow-note-msg:empty{display:none}
-.snow-note-msg.big{font:19px/1.8 Galmuri11,monospace;margin-top:0}
-.snow-note-who{color:var(--wine);font-size:12px;margin:0}
+.snow-note-msg.big{font:bold 22px/1.8 Galmuri11,monospace;margin-top:0}
+.snow-note-who{color:var(--wine);font-size:14px;font-weight:700;margin:0}
 
 @media(max-width:900px){
 .tab-cards{grid-template-columns:repeat(2,1fr)}

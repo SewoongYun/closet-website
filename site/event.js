@@ -488,8 +488,8 @@ async function drawQR(cv,text){
 // =====================================================================
 const SNOW_KEY='closet-snow-local';
 const PAL={
-  day:{noise:['#ebe6de','#e5dfd5','#f0ece5','#ded7cc','#f5f2ec'],rim:'#fbf9f5',deep:'#b2a797',groove:'#d0c7ba',label:'#651124',flake:'#ffffff'},
-  night:{noise:['#4a4743','#45423e','#4f4c48','#3f3c39','#56534f'],rim:'#77726b',deep:'#1f1d1b',groove:'#34312e',label:'#f0c4cd',flake:'#f4f1eb'}
+  day:{noise:['#ebe6de','#e5dfd5','#f0ece5','#ded7cc','#f5f2ec'],rim:'#fbf9f5',deep:'#b2a797',groove:'#d0c7ba',label:'#651124',ink:'#4b4037',shade:'#fbf9f5',flake:'#ffffff'},
+  night:{noise:['#4a4743','#45423e','#4f4c48','#3f3c39','#56534f'],rim:'#77726b',deep:'#1f1d1b',groove:'#34312e',label:'#f0c4cd',ink:'#f1ece4',shade:'#1f1d1b',flake:'#f4f1eb'}
 };
 for(const p of Object.values(PAL))p.tile=noiseTile(p.noise,64,8);
 const TOOLS=[
@@ -561,11 +561,11 @@ function renderDrawing(ctx,pal,strokes){
     else{ctx.save();ctx.translate(st.p[0],st.p[1]);if(st.t==='heart')fillImprint(ctx,pal,stampPath('heart',t.size),t.size*.09);else lineImprint(ctx,pal,stampPath(st.t,t.size),t.size*.15);ctx.restore()}
   }
 }
+// 눈에 새긴 글씨: 아래쪽에 밝은 테두리를 깔고, 글씨 자체는 진하게 칠해 멀리서도 또렷이 읽히게
 function textImprint(ctx,pal,text,x,y,size){
-  const k=size*.06;
-  ctx.fillStyle=pal.rim;ctx.fillText(text,x+k*.6,y+k);
-  ctx.fillStyle=pal.deep;ctx.fillText(text,x,y);
-  ctx.fillStyle=pal.groove;ctx.fillText(text,x+k*.5,y+k*.5);
+  const k=Math.max(2,size*.07);
+  ctx.fillStyle=pal.shade;ctx.fillText(text,x+k*.5,y+k);
+  ctx.fillStyle=pal.ink;ctx.fillText(text,x,y);
 }
 function wrapText(ctx,text,maxW,maxLines){
   const lines=[];let line='';
@@ -581,11 +581,34 @@ function wrapText(ctx,text,maxW,maxLines){
 }
 
 // ---- 지도 ----
-const CELL=560;
-const CELLS=(()=>{
-  const a=[];
-  for(let i=-15;i<=15;i++)for(let j=-15;j<=15;j++){if(Math.abs(i)<=1&&Math.abs(j)<=1)continue;a.push([i,j,Math.hypot(i,j*1.2),Math.atan2(j,i)])}
-  return a.sort((p,q)=>p[2]-q[2]||p[3]-q[3]);
+// 흔적 자리: 트리 모양(위는 좁고 아래는 넓은 세모)에 바짝 붙여, 가까운 자리부터 차례로 채운다.
+// 흔적 하나가 차지하는 칸은 가로 ±260, 세로 -310~+290 (그림 + 글 + 이름).
+const NOTE_W=260,NOTE_T=310,NOTE_B=290,TREE_GAP=50;
+function treeHalfWidth(y){                       // 트리 그림에서 잰 높이별 반폭
+  if(y<-730||y>670)return -1;
+  if(y>560)return 300;                           // 받침
+  return 70+(y+730)/1290*400;
+}
+function hitsTree(cx,cy){
+  const top=Math.max(cy-NOTE_T,-730),bot=Math.min(cy+NOTE_B,740);
+  if(top>bot)return false;
+  const hw=Math.max(treeHalfWidth(Math.min(bot,560)),bot>560?300:0);
+  const near=cx-NOTE_W>0?cx-NOTE_W:cx+NOTE_W<0?-(cx+NOTE_W):0;
+  return near<hw+TREE_GAP;
+}
+const NOTE_SLOTS=(()=>{
+  const cand=[],STEP=60,R=6000;
+  for(let x=-R;x<=R;x+=STEP)for(let y=-R;y<=R;y+=STEP){
+    if(hitsTree(x,y))continue;
+    cand.push([x,y,Math.hypot(x,(y-40)*1.7),Math.atan2(y,x)]);   // 위아래보다 양옆을 먼저 채운다 (첫 화면에 다 보이게)
+  }
+  cand.sort((p,q)=>p[2]-q[2]||p[3]-q[3]);
+  const placed=[],MAX=320;
+  for(const c of cand){
+    if(placed.length>=MAX)break;
+    if(placed.every(p=>Math.abs(p[0]-c[0])>=NOTE_W*2+30||Math.abs(p[1]-c[1])>=NOTE_T+NOTE_B+30))placed.push(c);
+  }
+  return placed;
 })();
 const hash=n=>{const s=Math.sin(n*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
 const mapBox=$('#snow-map');
@@ -608,8 +631,8 @@ function applyNight(){
 nightBtn.addEventListener('click',()=>{night=!night;store.set('closet-snow-night',night);applyNight()});
 function layoutNotes(){
   notes.forEach((n,i)=>{
-    const[ci,cj]=CELLS[i%CELLS.length];
-    n.cx=ci*CELL+(hash(i+1)-.5)*90;n.cy=cj*CELL+(hash(i+7)-.5)*90;n.rot=(hash(i+3)-.5)*.1;
+    const[sx,sy]=NOTE_SLOTS[i%NOTE_SLOTS.length];
+    n.cx=sx+(hash(i+1)-.5)*24;n.cy=sy+(hash(i+7)-.5)*24;n.rot=(hash(i+3)-.5)*.1;
   });
 }
 function homeView(){
@@ -624,16 +647,16 @@ function drawNote(ctx,p,n){
   if(n.drawing&&n.drawing.length){
     ctx.save();ctx.translate(-200,-270);ctx.scale(.4,.4);renderDrawing(ctx,p,n.drawing);ctx.restore();
     if(n.message){
-      ctx.font='26px Galmuri11, monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-      wrapText(ctx,n.message,440,2).forEach((l,i)=>textImprint(ctx,p,l,0,170+i*34,26));
+      ctx.font='bold 32px Galmuri11, monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      wrapText(ctx,n.message,460,2).forEach((l,i)=>textImprint(ctx,p,l,0,166+i*40,32));
     }
   }else{
-    ctx.font='34px Galmuri11, monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    const lines=wrapText(ctx,n.message,420,6);
-    const top=-30-(lines.length-1)*22;
-    lines.forEach((l,i)=>textImprint(ctx,p,l,0,top+i*46,34));
+    ctx.font='bold 42px Galmuri11, monospace';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+    const lines=wrapText(ctx,n.message,450,5);
+    const top=-20-(lines.length-1)*27;
+    lines.forEach((l,i)=>textImprint(ctx,p,l,0,top+i*56,42));
   }
-  ctx.font='20px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=p.label;
+  ctx.font='bold 26px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=p.label;
   ctx.fillText(`— ${n.name}${n.at?' · '+shortDate(n.at):''}`,0,250);
   ctx.restore();
 }
@@ -650,7 +673,7 @@ function drawMap(){
   ctx.fillStyle=ctx.createPattern(p.tile,'repeat');ctx.fillRect(x0,y0,x1-x0,y1-y0);
   if(treeCanvas)ctx.drawImage(treeCanvas,TREE_BOX.x,TREE_BOX.y,TREE_BOX.w,TREE_BOX.h);
   ctx.imageSmoothingEnabled=true;
-  ctx.font='22px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=p.label;
+  ctx.font='bold 26px Galmuri11, monospace';ctx.textAlign='center';ctx.fillStyle=p.label;
   ctx.fillText('CLOSET 4-CUT TREE →',0,TREE_BOX.y+TREE_BOX.h+20);
   for(const n of notes){
     if(n.cx+300<x0||n.cx-300>x1||n.cy+300<y0||n.cy-320>y1)continue;
@@ -876,6 +899,12 @@ $('#pad-undo').addEventListener('click',()=>{strokes.pop();say('');requestPad()}
 $('#pad-clear').addEventListener('click',()=>{strokes=[];say('');requestPad()});
 msgIn.addEventListener('input',()=>{$('#snow-count').textContent=`${msgIn.value.length} / 120`});
 $('#snow-open').addEventListener('click',()=>{openModal(writer);say('');requestAnimationFrame(sizePad)});
+// 안내문 QR(…/?write#guestbook)로 들어오면 눈밭 그림판을 바로 연다. 주소의 ?write는 지워서 새로고침해도 다시 열리지 않게.
+if(new URLSearchParams(location.search).has('write')){
+  history.replaceState(null,'',location.pathname+'#guestbook');
+  if(location.hash!=='#guestbook')location.hash='#guestbook';
+  requestAnimationFrame(()=>{openModal(writer);say('');requestAnimationFrame(sizePad)});
+}
 new ResizeObserver(sizePad).observe(padCv);
 const COOLDOWN=30000;
 $('#snow-form').addEventListener('submit',async e=>{
