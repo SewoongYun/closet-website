@@ -165,3 +165,11 @@ dialog.win-dialog,.win-dialog.note{width:100%;max-width:100%;height:100dvh;max-h
 
 /* 패션쇼 일정: 입장 시간 */
 .show-info p small{display:block;font-size:14px;color:#d8cfc4;margin-top:8px;letter-spacing:.02em}
+
+/* 인스타그램 링크: 홈 마무리 띠와 맨 아래 */
+.insta-link{display:inline-flex;flex-direction:column;align-items:center;gap:8px;font:9px Arial,sans-serif;letter-spacing:2px;color:var(--paper);border-bottom:1px solid #f4f1eb80;padding:0 4px 10px}
+.insta-link b{font:600 16px 'Noto Sans KR',Arial,sans-serif;letter-spacing:.01em}
+.insta-link:hover b{text-decoration:underline;text-underline-offset:4px}
+.footer-insta{display:flex;flex-direction:column;gap:4px;font:bold 10px Arial,sans-serif;letter-spacing:1px;color:var(--wine)}
+.footer-insta small{font:11px 'Noto Sans KR',Arial,sans-serif;letter-spacing:0;color:var(--ink)}
+.footer-insta:hover small{text-decoration:underline}
