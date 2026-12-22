@@ -340,6 +340,12 @@ async function makeFrameThumbs(){
 document.querySelectorAll('[data-booth-open]').forEach(b=>b.addEventListener('click',()=>{
   openModal(booth);boothStep('frame');makeFrameThumbs();
 }));
+// 안내문 QR(…/?shoot#booth)로 들어오면 포토부스 프레임 고르기를 바로 연다. ?shoot는 지워서 새로고침해도 다시 열리지 않게.
+if(new URLSearchParams(location.search).has('shoot')){
+  history.replaceState(null,'',location.pathname+'#booth');
+  if(location.hash!=='#booth')location.hash='#booth';
+  requestAnimationFrame(()=>{openModal(booth);boothStep('frame');makeFrameThumbs()});
+}
 booth.querySelectorAll('[data-frame]').forEach(b=>b.addEventListener('click',()=>{
   frame=b.dataset.frame;booth.dataset.frame=frame;
   shots=[];renderThumbs();boothStep('shoot');startCamera();
