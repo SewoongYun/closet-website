@@ -13,6 +13,8 @@
  *   사이트에서 "이 사진 삭제"를 누르면: 사진 파일은 비공개로 바뀌어 드라이브 휴지통으로 가고(30일 안에 복구 가능), "숨김"이 체크됩니다.
  *   되살리려면: 드라이브 휴지통에서 복원 → 공유를 "링크가 있는 모든 사용자"로 → "숨김" 체크 해제
  * - 눈밭 방명록: "눈밭" 탭. 남기자마자 사이트에 보이고, "숨김"을 체크하면 사라집니다. (최대 30초 뒤)
+ *   사이트에서 "이 흔적 삭제"를 누르면 여기의 "숨김"이 체크됩니다. (예전 방명록 글은 "방명록" 탭의 "공개" 체크가 풀립니다)
+ *   글은 시트에 남아 있어서, 체크를 되돌리면 다시 보입니다.
  */
 
 // ---------- 설정 ----------
@@ -58,6 +60,7 @@ function doPost(e) {
     if (body.type === 'photo') return withLock_(function () { return savePhoto_(body); });
     if (body.type === 'photoDelete') return withLock_(function () { return deletePhoto_(body); });
     if (body.type === 'snow') return withLock_(function () { return saveSnow_(body); });
+    if (body.type === 'snowDelete') return withLock_(function () { return deleteSnow_(body); });
     return postNote_(body);
   } catch (err) {
     console.error(err);
@@ -183,6 +186,30 @@ function saveSnow_(body) {
   sheet.getRange(sheet.getLastRow(), 5).insertCheckboxes();
   CacheService.getScriptCache().remove('snow');
   return json_({ ok: true, pending: false });
+}
+
+// 눈밭에 보이는 흔적 하나를 내린다. old: 예전 글 방명록에서 온 글
+// 사이트가 받은 시각·이름·메시지가 모두 같은 줄을 찾는다
+function deleteSnow_(body) {
+  const old = body.old === true;
+  const sheet = old ? getSheet_(SHEET_NAME, ['작성 시각', '이름', '메시지', '공개']) : getSheet_(SNOW_SHEET, SNOW_HEADER);
+  const column = old ? 4 : 5;
+  const rows = sheet.getLastRow() - 1;
+  if (rows > 0) {
+    const range = sheet.getRange(2, 1, rows, column);
+    const values = range.getValues();
+    const texts = range.getDisplayValues();
+    for (let i = rows - 1; i >= 0; i--) {
+      const checked = values[i][column - 1] === true;
+      if (checked !== old) continue; // 이미 내려간 줄
+      const at = values[i][0] instanceof Date ? values[i][0].toISOString() : '';
+      if (at !== String(body.at || '') || texts[i][1] !== String(body.name || '') || texts[i][2] !== String(body.message || '')) continue;
+      sheet.getRange(i + 2, column).setValue(!old);
+      CacheService.getScriptCache().remove(old ? 'notes' : 'snow');
+      return json_({ ok: true });
+    }
+  }
+  return json_({ ok: false, error: '흔적을 찾을 수 없어요. 이미 삭제되었을 수 있어요.' });
 }
 
 function readSnow_() {

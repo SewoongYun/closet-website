@@ -846,6 +846,7 @@ function openNote(n){
   $('#snow-note-msg').textContent=n.message||'';
   $('#snow-note-msg').classList.toggle('big',!hasDrawing);
   $('#snow-note-who').textContent=`— ${n.name}${n.at?' · '+shortDate(n.at):''}${n.old?' · 예전 방명록':''}`;
+  shownNote=n;closeNoteDelete();
   openModal(noteDlg);
   if(hasDrawing){
     const size=noteCv.clientWidth||320,dpr=Math.min(window.devicePixelRatio||1,2);
@@ -856,7 +857,37 @@ function openNote(n){
   }
 }
 
+// ---- 흔적 삭제: 크게 연 흔적에서 "이 흔적 삭제" → 한 번 더 확인 ----
+const noteDel=$('#note-delete'),noteDelPanel=$('#note-delete-panel'),noteDelStatus=$('#note-delete-status'),noteDelCancel=$('#note-delete-cancel'),noteDelOk=$('#note-delete-ok');
+let shownNote=null,noteDelBusy=false;
+function closeNoteDelete(){noteDelPanel.hidden=true;noteDel.hidden=false;noteDelStatus.textContent=''}
+noteDel.addEventListener('click',()=>{noteDel.hidden=true;noteDelPanel.hidden=false;noteDelPanel.scrollIntoView({block:'nearest'});noteDelOk.focus()});
+noteDelCancel.addEventListener('click',()=>{closeNoteDelete();noteDel.focus()});
+noteDelOk.addEventListener('click',async()=>{
+  if(noteDelBusy||!shownNote)return;
+  const n=shownNote,same=m=>m.at===n.at&&m.name===n.name&&m.message===n.message&&Boolean(m.old)===Boolean(n.old);
+  noteDelBusy=true;noteDelOk.disabled=noteDelCancel.disabled=true;noteDelStatus.textContent='삭제하는 중이에요…';
+  try{
+    if(PREVIEW&&!n.old)store.set(SNOW_KEY,store.get(SNOW_KEY,[]).filter(m=>!same(m)));
+    else{
+      const data=await postEvent({type:'snowDelete',old:Boolean(n.old),at:n.at,name:n.name,message:n.message,website:''});
+      if(!data.ok){if(shownNote===n)noteDelStatus.textContent=data.error||'삭제하지 못했어요. 다시 시도해 주세요.';return}
+    }
+    const i=notes.findIndex(same);if(i>=0)notes.splice(i,1);
+    layoutNotes();paintSnow(false);
+    if(noteDlg.open&&shownNote===n)closeModal(noteDlg);
+  }catch(err){
+    if(shownNote===n)noteDelStatus.textContent='삭제하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }finally{noteDelBusy=false;noteDelOk.disabled=noteDelCancel.disabled=false}
+});
+
 // ---- 불러오기 ----
+function paintSnow(failed){
+  mapStatus.textContent=failed?'새 흔적을 불러오지 못했어요. 잠시 후 다시 들어와 주세요.':(notes.length?'':'아직 아무도 지나가지 않은 눈밭이에요. 첫 흔적을 남겨 주세요.');
+  snowTotal.textContent=`SNOWFIELD · ${notes.length}`;
+  srList.replaceChildren(...notes.map(n=>{const li=document.createElement('li');li.textContent=`${n.name}: ${n.message||'(그림)'}`;return li}));
+  requestMapDraw();
+}
 async function loadSnow(force){
   if(snowLoading||(snowLoaded&&!force))return;
   snowLoading=true;if(!snowLoaded)mapStatus.textContent='눈밭을 불러오는 중이에요…';
@@ -869,11 +900,7 @@ async function loadSnow(force){
   if(newRes.status==='fulfilled'&&newRes.value.ok)newRes.value.notes.forEach(n=>list.push({name:n.name,message:n.message,at:n.at,drawing:Array.isArray(n.drawing)?n.drawing:[]}));
   list.sort((a,b)=>(a.at||'').localeCompare(b.at||''));
   notes=list;layoutNotes();snowLoaded=true;snowLoading=false;
-  const failed=newRes.status==='rejected'||!newRes.value.ok;
-  mapStatus.textContent=failed?'새 흔적을 불러오지 못했어요. 잠시 후 다시 들어와 주세요.':(notes.length?'':'아직 아무도 지나가지 않은 눈밭이에요. 첫 흔적을 남겨 주세요.');
-  snowTotal.textContent=`SNOWFIELD · ${notes.length}`;
-  srList.replaceChildren(...notes.map(n=>{const li=document.createElement('li');li.textContent=`${n.name}: ${n.message||'(그림)'}`;return li}));
-  requestMapDraw();
+  paintSnow(newRes.status==='rejected'||!newRes.value.ok);
 }
 document.addEventListener('tabshown',e=>{
   if(e.detail==='booth')loadPhotos();
