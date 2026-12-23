@@ -152,7 +152,7 @@ const SLOTS=(()=>{
 const ornaments=$('#tree-ornaments');
 const treeCount=$('#tree-count');
 const treeAll=$('#tree-all');
-function treeBook(){return{title:'4-CUT',sub:'CLOSET TREE',label:'클로젯 네컷',pages:photos.map(p=>p.full)}}
+function treeBook(){return{title:'4-CUT',sub:'CLOSET TREE',label:'클로젯 네컷',pages:photos.map(p=>p.full),photos:[...photos]}}
 function renderTree(fresh){
   ornaments.replaceChildren(...photos.slice(0,SLOTS.length).map((p,i)=>{
     const s=SLOTS[i];
@@ -184,6 +184,48 @@ async function loadPhotos(force){
     treeCount.textContent='사진을 불러오지 못했어요. 잠시 후 다시 들어와 주세요.';
   }finally{photosLoading=false}
 }
+
+// ---------- 트리 사진 삭제: 크게 연 사진에서 "이 사진 삭제" → 한 번 더 확인 ----------
+const readerBox=$('#reader'),delTools=$('#reader-tools'),delBtn=$('#photo-delete'),delPanel=$('#photo-delete-panel'),delStatus=$('#photo-delete-status'),delCancel=$('#photo-delete-cancel'),delOk=$('#photo-delete-ok');
+let delPhoto=null,delPage=1,delBusy=false;
+function closeDelPanel(){delPanel.hidden=true;delStatus.textContent=''}
+document.addEventListener('reader:page',e=>{
+  const {book,page}=e.detail;
+  delPhoto=book.photos?book.photos[page-1]:null;delPage=page;
+  delTools.hidden=!delPhoto;readerBox.classList.toggle('has-tools',Boolean(delPhoto));
+  closeDelPanel();
+});
+readerBox.addEventListener('close',closeDelPanel);
+delBtn.addEventListener('click',()=>{
+  if(!delPhoto)return;
+  delStatus.textContent='';delPanel.hidden=false;delOk.focus();
+});
+delCancel.addEventListener('click',()=>{closeDelPanel();delBtn.focus()});
+delPanel.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;                            // Esc는 뷰어 대신 확인 창만 닫는다
+  e.preventDefault();e.stopPropagation();if(!delBusy){closeDelPanel();delBtn.focus()}
+});
+delPanel.addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(delBusy||!delPhoto)return;
+  const target=delPhoto;
+  delBusy=true;delOk.disabled=delCancel.disabled=true;delStatus.textContent='삭제하는 중이에요…';
+  try{
+    if(PREVIEW)store.set(PHOTO_KEY,store.get(PHOTO_KEY,[]).filter(p=>p.at!==target.at));
+    else{
+      const data=await postEvent({type:'photoDelete',id:target.id,website:''});
+      if(!data.ok){
+        if(delPhoto===target)delStatus.textContent=data.error||'삭제하지 못했어요. 다시 시도해 주세요.';
+        return;
+      }
+    }
+    photos=photos.filter(p=>PREVIEW?p.at!==target.at:p.id!==target.id);photosLoadedAt=Date.now();renderTree(false);
+    // 지우는 동안 뷰어를 닫거나 다른 사진으로 넘겼으면 그 화면을 건드리지 않는다
+    if(readerBox.open&&delPhoto===target){if(photos.length)openBook(treeBook(),Math.min(delPage,photos.length));else closeReader()}
+  }catch(err){
+    if(delPhoto===target)delStatus.textContent='삭제하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+  }finally{delBusy=false;delOk.disabled=delCancel.disabled=false}
+});
 
 // ---------- 네컷 프레임 그리기 (1000 × 1500, 2 × 2) ----------
 const W=1000,H=1500,PW=438,PH=584;

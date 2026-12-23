@@ -179,3 +179,19 @@ dialog.win-dialog,.win-dialog.note{width:100%;max-width:100%;height:100dvh;max-h
 .booth-view.freeze{outline:8px solid var(--wine);outline-offset:-8px;animation:freezeBlink .5s steps(1) infinite}
 @keyframes freezePop{from{transform:scale(1.5)}to{transform:scale(1)}}
 @keyframes freezeBlink{50%{outline-color:var(--paper)}}
+
+/* 트리 사진 크게 보기: 삭제 */
+#reader.has-tools .reader-paper{height:calc(100% - 166px)}
+.reader-tools{height:44px;display:flex;justify-content:center;align-items:center;border-top:1px solid #444}
+.reader-tools[hidden]{display:none}
+.reader-tools button{background:none;border:0;border-bottom:1px solid #ffffff80;color:#fff;padding:6px 2px;font-size:12px}
+.reader-tools button:hover{color:#f0c4cd;border-color:#f0c4cd}
+.photo-delete-panel{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);z-index:2;width:min(360px,calc(100% - 32px));background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:6px 6px 0 var(--wine);padding:20px}
+.photo-delete-panel[hidden]{display:none}
+.photo-delete-panel p{margin:0 0 14px;font-size:14px;line-height:1.6;word-break:keep-all}
+.photo-delete-panel .photo-delete-status{font-size:13px;color:var(--wine);font-weight:600}
+.photo-delete-status:empty{display:none}
+.photo-delete-actions{display:flex;gap:10px}
+.photo-delete-actions button{flex:1;padding:12px;font-size:14px;border:1px solid var(--ink);background:none;color:var(--ink)}
+.photo-delete-actions button[type=submit]{background:var(--wine);border-color:var(--wine);color:var(--paper);font-weight:700}
+.photo-delete-actions button:disabled{opacity:.5}

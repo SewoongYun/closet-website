@@ -10,6 +10,8 @@
  * - 포토부스: 네컷 사진은 내 구글 드라이브의 PHOTO_FOLDER 폴더에 저장되고,
  *   QR로 내려받을 수 있게 "링크가 있는 모든 사용자 보기"로 공유됩니다. 목록은 "포토부스" 탭.
  *   "숨김"을 체크하면 사이트 트리에서 내려갑니다. (최대 30초 뒤 반영)
+ *   사이트에서 "이 사진 삭제"를 누르면: 사진 파일은 비공개로 바뀌어 드라이브 휴지통으로 가고(30일 안에 복구 가능), "숨김"이 체크됩니다.
+ *   되살리려면: 드라이브 휴지통에서 복원 → 공유를 "링크가 있는 모든 사용자"로 → "숨김" 체크 해제
  * - 눈밭 방명록: "눈밭" 탭. 남기자마자 사이트에 보이고, "숨김"을 체크하면 사라집니다. (최대 30초 뒤)
  */
 
@@ -54,6 +56,7 @@ function doPost(e) {
     // 사람에게 보이지 않는 칸이 채워져 있으면 스팸 봇으로 보고 저장하지 않는다
     if (body.website) return json_({ ok: true, pending: REQUIRE_APPROVAL });
     if (body.type === 'photo') return withLock_(function () { return savePhoto_(body); });
+    if (body.type === 'photoDelete') return withLock_(function () { return deletePhoto_(body); });
     if (body.type === 'snow') return withLock_(function () { return saveSnow_(body); });
     return postNote_(body);
   } catch (err) {
@@ -116,6 +119,29 @@ function savePhoto_(body) {
   sheet.getRange(sheet.getLastRow(), 5).insertCheckboxes();
   CacheService.getScriptCache().remove('photos');
   return json_({ ok: true, photo: { id: file.getId(), frame: frame, at: new Date().toISOString() } });
+}
+
+function deletePhoto_(body) {
+  const id = String(body.id || '');
+  const sheet = getSheet_(PHOTO_SHEET, PHOTO_HEADER);
+  const rows = sheet.getLastRow() - 1;
+  const values = rows > 0 ? sheet.getRange(2, 1, rows, 5).getValues() : [];
+  const index = values.findIndex(function (row) { return id && String(row[2]) === id; });
+  if (index < 0) return json_({ ok: false, error: '사진을 찾을 수 없어요. 이미 삭제되었을 수 있어요.' });
+
+  // 트리에서 먼저 내리고, 파일은 링크로도 못 보게 비공개로 바꾼 뒤 휴지통에 넣는다
+  sheet.getRange(index + 2, 5).setValue(true);
+  CacheService.getScriptCache().remove('photos');
+  let trashed = true;
+  try {
+    const file = DriveApp.getFileById(id);
+    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.EDIT);
+    file.setTrashed(true);
+  } catch (err) {
+    console.error(err);
+    trashed = false;
+  }
+  return json_({ ok: true, trashed: trashed });
 }
 
 function readPhotos_() {

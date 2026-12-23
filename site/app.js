@@ -28,6 +28,7 @@ function showPage(n){
   select.value=page;prev.disabled=page===1;next.disabled=page===last;
   paper.classList.remove('zoom');paper.scrollTop=0;paper.scrollLeft=0;zoom.textContent='확대 ＋';zoom.setAttribute('aria-pressed','false');
   if(page<last)new Image().src=book.pages[page];
+  document.dispatchEvent(new CustomEvent('reader:page',{detail:{book,page}}));   // 트리 사진 삭제 버튼(event.js)이 듣는다
 }
 function openBook(b,n){
   if(!b.pages.length)return;
